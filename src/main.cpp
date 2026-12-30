@@ -3947,17 +3947,18 @@ static bool screenIsDimmed() { return s_screenDimmed; }
 // CrowPanel are left out until somebody has pressed theirs -- except the two
 // Freenoves, whose one button is GPIO0 like a CYD's (held, it is POWER OFF:
 // SQW_BOOT_POWEROFF). Not the ES3N28P, which steers its cursor with it.
-// Not the Waveshare C5: its BOOT is GPIO28, and GPIO0 is the I2C bus's SDA --
-// every byte of touch traffic would read as a press.
+// The Waveshare C5 2.8": its BOOT is GPIO28 (BOOT_BUTTON_PIN below), as on the
+// Waveshare C5 3.5". Never GPIO0 there: that is the I2C bus's SDA, and every
+// byte of touch traffic would read as a press.
 // SQUACHSIM_BOOT is the browser emulator's drawn BOOT button (simBootPress
 // below); no board defines it.
-#if (defined(ESP32) && (!defined(SQW_S3) || (defined(FREENOVE_S3) && !defined(ES3N28P)) || defined(WIO_TRACKER_L2_PRO)) && !defined(CROWPANEL7) && !defined(TAB5) && !defined(WAVESHARE_C5) && !defined(ZLX_ESP32_2)) || defined(SQUACHSIM_BOOT) || defined(WS_S3_AMOLED175) || defined(M5TOUGH)
+#if (defined(ESP32) && (!defined(SQW_S3) || (defined(FREENOVE_S3) && !defined(ES3N28P)) || defined(WIO_TRACKER_L2_PRO)) && !defined(CROWPANEL7) && !defined(TAB5) && !defined(ZLX_ESP32_2)) || defined(SQUACHSIM_BOOT) || defined(WS_S3_AMOLED175) || defined(M5TOUGH)
 #define SQW_BOOT_BTN 1
 #else
 #define SQW_BOOT_BTN 0
 #endif
 #if SQW_BOOT_BTN
-#if defined(WS_C5_35)
+#if defined(WS_C5_35) || defined(WAVESHARE_C5)
 static constexpr uint8_t BOOT_BUTTON_PIN = 28;
 #else
 static constexpr uint8_t BOOT_BUTTON_PIN = 0;
@@ -4114,6 +4115,7 @@ static void applyBrightness() {
     Tab5Panel::backlight(duty);
 #elif defined(WAVESHARE_C5)
     // No backlight GPIO: the CH32 helper's PWM, over I2C.
+    if (s_crownDark && s_screenDimmed) duty = 0;   // POCKET MODE: the button turns it OFF, whatever DIM LEVEL says
     WsC5::setBacklight(duty);
 #elif defined(WS_C5_35)
     // The backlight is the 0x24 I/O expander's PWM register (EXIO5, reg 0x05),
